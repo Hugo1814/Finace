@@ -1,59 +1,156 @@
-import { useState } from "react"; import { Card, CardContent } from "@/components/ui/card"; import { Button } from "@/components/ui/button"; import { Input } from "@/components/ui/input"; import { PlusCircle, Trash2, Wallet } from "lucide-react"; import { motion } from "framer-motion";
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Organização Financeira</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    background: #0f172a;
+    color: #fff;
+    padding: 20px;
+  }
+  h1 { text-align: center; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 20px;
+  }
+  th, td {
+    border: 1px solid #334155;
+    padding: 8px;
+    text-align: center;
+  }
+  th { background: #1e293b; }
+  input, select {
+    width: 100%;
+    padding: 5px;
+    background: #020617;
+    color: #fff;
+    border: 1px solid #334155;
+  }
+  button {
+    padding: 8px;
+    background: #22c55e;
+    border: none;
+    cursor: pointer;
+  }
+  .resumo {
+    margin-top: 20px;
+    background: #020617;
+    padding: 15px;
+  }
+  .meta {
+    background: #1e293b;
+    height: 20px;
+    margin-top: 5px;
+  }
+  .progresso {
+    background: #22c55e;
+    height: 100%;
+    width: 0%;
+  }
+</style>
+</head>
+<body>
 
-export default function OrganizacaoFinanceira() { const [items, setItems] = useState([ { id: 1, descricao: "Salário", valor: 3000 }, { id: 2, descricao: "Aluguel", valor: -1200 }, ]);
+<h1>💰 Organização Financeira</h1>
 
-const total = items.reduce((acc, item) => acc + Number(item.valor), 0);
+<table id="tabela">
+  <tr>
+    <th>Descrição</th>
+    <th>Categoria</th>
+    <th>Valor (R$)</th>
+    <th>Ação</th>
+  </tr>
+</table>
 
-const addItem = () => { setItems([...items, { id: Date.now(), descricao: "", valor: 0 }]); };
+<button onclick="adicionarLinha()">➕ Adicionar</button>
 
-const updateItem = (id, field, value) => { setItems(items.map(item => item.id === id ? { ...item, [field]: value } : item)); };
+<div class="resumo">
+  <p><strong>Saldo Total:</strong> R$ <span id="saldo">0</span></p>
 
-const removeItem = (id) => { setItems(items.filter(item => item.id !== id)); };
+  <p><strong>Meta:</strong></p>
+  <input type="number" id="meta" oninput="salvarTudo()">
 
-return ( <div className="min-h-screen bg-gradient-to-br from-zinc-900 via-zinc-800 to-black text-white p-6"> <motion.h1 initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} className="text-3xl font-bold mb-6 flex items-center gap-2"> <Wallet className="w-8 h-8" /> Organização Financeira Premium </motion.h1>
-
-<Card className="bg-zinc-900/80 border-zinc-700 rounded-2xl shadow-xl">
-    <CardContent className="p-6">
-      <h2 className="text-xl font-semibold mb-4">Planilha Financeira Editável</h2>
-
-      <div className="space-y-3">
-        {items.map(item => (
-          <div key={item.id} className="grid grid-cols-12 gap-2 items-center">
-            <Input
-              className="col-span-6 bg-zinc-800 border-zinc-700"
-              placeholder="Descrição"
-              value={item.descricao}
-              onChange={e => updateItem(item.id, "descricao", e.target.value)}
-            />
-            <Input
-              type="number"
-              className="col-span-4 bg-zinc-800 border-zinc-700"
-              placeholder="Valor"
-              value={item.valor}
-              onChange={e => updateItem(item.id, "valor", e.target.value)}
-            />
-            <Button variant="ghost" className="col-span-2 text-red-400" onClick={() => removeItem(item.id)}>
-              <Trash2 />
-            </Button>
-          </div>
-        ))}
-      </div>
-
-      <Button onClick={addItem} className="mt-4 flex gap-2">
-        <PlusCircle /> Adicionar Linha
-      </Button>
-    </CardContent>
-  </Card>
-
-  <Card className="mt-6 bg-zinc-900/80 border-zinc-700 rounded-2xl shadow-xl">
-    <CardContent className="p-6">
-      <h2 className="text-xl font-semibold mb-2">Resumo Financeiro</h2>
-      <p className="text-lg">Saldo Total:</p>
-      <p className={`text-3xl font-bold ${total >= 0 ? "text-emerald-400" : "text-red-400"}`}>
-        R$ {total.toFixed(2)}
-      </p>
-    </CardContent>
-  </Card>
+  <div class="meta">
+    <div class="progresso" id="progresso"></div>
+  </div>
+  <p id="percentual">0%</p>
 </div>
 
-); }
+<script>
+function salvarTudo() {
+  const linhas = [];
+  document.querySelectorAll("#tabela tr").forEach((tr, i) => {
+    if (i === 0) return;
+    const inputs = tr.querySelectorAll("input, select");
+    linhas.push({
+      descricao: inputs[0].value,
+      categoria: inputs[1].value,
+      valor: inputs[2].value
+    });
+  });
+
+  localStorage.setItem("dadosFinanceiros", JSON.stringify(linhas));
+  localStorage.setItem("metaFinanceira", document.getElementById("meta").value);
+  calcular();
+}
+
+function carregarTudo() {
+  const dados = JSON.parse(localStorage.getItem("dadosFinanceiros") || "[]");
+  const meta = localStorage.getItem("metaFinanceira") || 5000;
+  document.getElementById("meta").value = meta;
+
+  dados.forEach(d => {
+    adicionarLinha(d.descricao, d.categoria, d.valor);
+  });
+
+  calcular();
+}
+
+function adicionarLinha(desc = "", cat = "Outros", val = "") {
+  const tabela = document.getElementById("tabela");
+  const linha = tabela.insertRow();
+
+  linha.innerHTML = `
+    <td><input value="${desc}" oninput="salvarTudo()"></td>
+    <td>
+      <select onchange="salvarTudo()">
+        <option ${cat=="Receita"?"selected":""}>Receita</option>
+        <option ${cat=="Moradia"?"selected":""}>Moradia</option>
+        <option ${cat=="Alimentação"?"selected":""}>Alimentação</option>
+        <option ${cat=="Lazer"?"selected":""}>Lazer</option>
+        <option ${cat=="Outros"?"selected":""}>Outros</option>
+      </select>
+    </td>
+    <td><input type="number" value="${val}" oninput="salvarTudo()"></td>
+    <td><button onclick="remover(this)">❌</button></td>
+  `;
+}
+
+function remover(btn) {
+  btn.parentElement.parentElement.remove();
+  salvarTudo();
+}
+
+function calcular() {
+  let total = 0;
+  document.querySelectorAll("table input[type='number']").forEach(campo => {
+    total += Number(campo.value || 0);
+  });
+
+  document.getElementById("saldo").innerText = total.toFixed(2);
+
+  const meta = Number(document.getElementById("meta").value || 1);
+  const progresso = Math.min((total / meta) * 100, 100);
+
+  document.getElementById("progresso").style.width = progresso + "%";
+  document.getElementById("percentual").innerText = progresso.toFixed(1) + "%";
+}
+
+carregarTudo();
+</script>
+
+</body>
+</html>
